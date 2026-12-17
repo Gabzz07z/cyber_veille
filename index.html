@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyberWatch & Quiz | Bac+2/3</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #0b1120; color: #e2e8f0; font-family: 'Segoe UI', system-ui, sans-serif; }
+        .card { background-color: #1e293b; border: 1px solid #334155; }
+        .accent { color: #38bdf8; }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8">
+
+    <div class="max-w-7xl mx-auto">
+        <!-- En-tête -->
+        <header class="flex flex-col md:flex-row justify-between items-center mb-8 pb-4 border-b border-slate-700">
+            <div>
+                <h1 class="text-3xl font-bold text-white">🛡️ CyberWatch <span class="accent">& Quiz</span></h1>
+                <p class="text-slate-400 text-sm mt-1">Veille Cybersécurité & Entraînement Réseaux (Niveau Bac+2/3)</p>
+            </div>
+            <div id="date-display" class="mt-4 md:mt-0 px-4 py-2 bg-slate-800 rounded-lg text-sm font-mono text-sky-400 border border-slate-700"></div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- COLONNE GAUCHE : VEILLE CYBERSÉCURITÉ -->
+            <section class="lg:col-span-5 flex flex-col gap-4">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h2 class="text-xl font-semibold text-white">📡 Flux de Veille en direct</h2>
+                        <p id="news-stats" class="text-xs text-slate-400 mt-0.5">Classement automatique par thème</p>
+                    </div>
+                    <button onclick="chargerVeille()" class="text-xs bg-slate-800 hover:bg-slate-700 text-sky-400 px-3 py-1.5 rounded border border-slate-600 transition">
+                        Actualiser
+                    </button>
+                </div>
+
+                <!-- Catégories principales -->
+                <div class="flex gap-2 flex-wrap" id="category-bar">
+                    <button data-cat="all" onclick="selectionnerCategorie('all')" class="cat-btn bg-sky-600 text-white text-xs font-medium px-3 py-1.5 rounded-full transition">
+                        Général
+                    </button>
+                    <button data-cat="Vulnérabilités & Alertes (CVE)" onclick="selectionnerCategorie('Vulnérabilités & Alertes (CVE)')" class="cat-btn bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium px-3 py-1.5 rounded-full border border-slate-700 transition">
+                        Vulnérabilités & Alertes (CVE)
+                    </button>
+                    <button data-cat="Menaces & Attaques" onclick="selectionnerCategorie('Menaces & Attaques')" class="cat-btn bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium px-3 py-1.5 rounded-full border border-slate-700 transition">
+                        Menaces & Attaques
+                    </button>
+                    <button data-cat="Réseaux & Infra" onclick="selectionnerCategorie('Réseaux & Infra')" class="cat-btn bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium px-3 py-1.5 rounded-full border border-slate-700 transition">
+                        Réseaux & Infra
+                    </button>
+                    <button data-cat="Cloud & DevSecOps" onclick="selectionnerCategorie('Cloud & DevSecOps')" class="cat-btn bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium px-3 py-1.5 rounded-full border border-slate-700 transition">
+                        Cloud & DevSecOps
+                    </button>
+                    <button data-cat="Gouvernance & Actu" onclick="selectionnerCategorie('Gouvernance & Actu')" class="cat-btn bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium px-3 py-1.5 rounded-full border border-slate-700 transition">
+                        Gouvernance & Actu
+                    </button>
+                </div>
+
+                <!-- Filtre secondaire par source fiable -->
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-xs text-slate-500">Source :</span>
+                    <select id="source-filter" onchange="appliquerFiltres()" class="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-sky-500">
+                        <option value="all">Toutes les sources fiables</option>
+                        <option value="CERT-FR">CERT-FR (ANSSI)</option>
+                        <option value="The Hacker News">The Hacker News</option>
+                        <option value="BleepingComputer">BleepingComputer</option>
+                        <option value="Krebs on Security">Krebs on Security</option>
+                        <option value="LeMagIT Sécurité">LeMagIT Sécurité</option>
+                        <option value="Zataz">Zataz</option>
+                    </select>
+                </div>
+
+                <!-- Liste des articles -->
+                <div id="news-container" class="flex flex-col gap-3 max-h-[75vh] overflow-y-auto pr-2">
+                    <div class="card p-4 rounded-xl text-center text-slate-400 animate-pulse">
+                        Chargement et tri des flux RSS cybersécurité...
+                    </div>
+                </div>
+            </section>
+
+            <!-- COLONNE DROITE : ESPACE QUIZ -->
+            <section class="lg:col-span-7">
+                <div class="card p-6 rounded-2xl shadow-lg">
+                    <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 mb-5">
+                        <div>
+                            <h2 class="text-xl font-semibold text-white">🧠 Espace Quiz (Bac+2 / Bac+3)</h2>
+                            <p id="quiz-subtitle" class="text-xs text-slate-400 mt-0.5">Trié automatiquement : Facile → Moyen → Difficile</p>
+                        </div>
+                        <span id="quiz-progress" class="text-sm font-mono bg-slate-900 px-3 py-1 rounded text-sky-400 self-start sm:self-auto">Question 1 / 10</span>
+                    </div>
+
+                    <!-- Onglets de Quiz -->
+                    <div class="flex gap-2 flex-wrap mb-4 border-b border-slate-700 pb-4" id="quiz-tabs">
+                        <button data-tab="daily" onclick="changerOngletQuiz('daily')" class="quiz-tab-btn bg-sky-600 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition">
+                            📅 Questions du jour (10)
+                        </button>
+                        <button data-tab="cyber" onclick="changerOngletQuiz('cyber')" class="quiz-tab-btn bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold px-3.5 py-2 rounded-lg border border-slate-700 transition">
+                            🛡️ Cybersécurité
+                        </button>
+                        <button data-tab="network" onclick="changerOngletQuiz('network')" class="quiz-tab-btn bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold px-3.5 py-2 rounded-lg border border-slate-700 transition">
+                            🌐 Réseau
+                        </button>
+                    </div>
+
+                    <!-- Barre d'options (filtre difficulté optionnel + nouveau tirage sur Cyber/Réseau + statut du jour) -->
+                    <div class="flex flex-wrap justify-between items-center gap-3 mb-6 bg-slate-900/60 p-3 rounded-xl border border-slate-800">
+                        <div class="flex items-center gap-2">
+                            <label for="difficulty-filter" class="text-xs text-slate-400">Niveau :</label>
+                            <select id="difficulty-filter" onchange="appliquerOptionsQuiz()" class="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-sky-500">
+                                <option value="all">Tous (Facile → Difficile)</option>
+                                <option value="Facile">Facile uniquement</option>
+                                <option value="Moyen">Moyen uniquement</option>
+                                <option value="Difficile">Difficile uniquement</option>
+                            </select>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <span id="daily-status-badge" class="text-xs text-slate-400"></span>
+                            <button id="new-session-btn" onclick="nouvelleSessionTheme()" class="hidden text-xs bg-slate-800 hover:bg-slate-700 text-sky-400 px-3 py-1.5 rounded-lg border border-slate-600 transition">
+                                🔄 Nouveau tirage (10)
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="quiz-area">
+                        <!-- Le quiz s'affiche ici -->
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </div>
+
+    <script>
+        // --- 1. AFFICHAGE DE LA DATE ---
+        const today = new Date();
+        const dateKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+        const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+        document.getElementById('date-display').textContent = today.toLocaleDateString('fr-FR', options);
+
+        // --- 2. VEILLE CYBERSÉCURITÉ ---
+        const feeds = [
+            { name: 'CERT-FR', url: 'https://www.cert.ssi.gouv.fr/feed/', color: 'bg-red-500/20 text-red-300 border-red-500/30' },
+            { name: 'The Hacker News', url: 'https://feeds.feedburner.com/TheHackersNews', color: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' },
+            { name: 'BleepingComputer', url: 'https://www.bleepingcomputer.com/feed/', color: 'bg-amber-500/20 text-amber-300 border-amber-500/30' },
+            { name: 'Krebs on Security', url: 'https://krebsonsecurity.com/feed/', color: 'bg-purple-500/20 text-purple-300 border-purple-500/30' },
+            { name: 'LeMagIT Sécurité', url: 'https://www.lemagit.fr/rss/Securite.xml', color: 'bg-blue-500/20 text-blue-300 border-blue-500/30' },
+            { name: 'Zataz', url: 'https://www.zataz.com/feed/', color: 'bg-pink-500/20 text-pink-300 border-pink-500/30' }
+        ];
+
+        const categoryRules = {
+            'Vulnérabilités & Alertes (CVE)': [
+                'cve-', 'vulnérabilité', 'vulnerability', 'vulnerabilities', '0-day', 'zero-day',
+                'patch', 'correctif', 'alerte', 'avis', 'cert-fr', 'flaw', 'exploit', 'rce', 'privilege escalation', 'critique'
+            ],
+            'Menaces & Attaques': [
+                'ransomware', 'rançongiciel', 'malware', 'phishing', 'hameçonnage', 'ddos', 'botnet',
+                'apt', 'hacker', 'hackers', 'attaque', 'cyberattaque', 'fuite', 'data breach', 'extortion', 'spyware', 'trojan', 'infostealer'
+            ],
+            'Réseaux & Infra': [
+                'réseau', 'réseaux', 'network', 'firewall', 'pare-feu', 'vpn', 'dns', 'bgp', 'ospf',
+                'active directory', 'kerberos', 'ldap', 'windows server', 'linux', 'cisco', 'fortinet', 'palo alto', 'switch', 'routeur', 'wi-fi', 'ssh', 'rdp'
+            ],
+            'Cloud & DevSecOps': [
+                'cloud', 'aws', 'azure', 'gcp', 'google cloud', 'microsoft 365', 'entra id',
+                'docker', 'kubernetes', 'k8s', 'devops', 'devsecops', 'api', 'github', 'gitlab', 'ci/cd', 'container', 'conteneur', 'saas'
+            ],
+            'Gouvernance & Actu': [
+                'rgpd', 'gdpr', 'nis2', 'nis 2', 'anssi', 'enisa', 'loi', 'directive', 'sanction',
+                'amende', 'conformité', 'compliance', 'gouvernance', 'réglementation', 'rapport', 'étude', 'budget', 'marché'
+            ]
+        };
+
+        let allArticles = [];
+        let activeCategory = 'all';
+
+        function detectCategories(title, description) {
+            const text = `${title || ''} ${description || ''}`.toLowerCase();
+            const matched = [];
+
+            for (const [catName, keywords] of Object.entries(categoryRules)) {
+                if (keywords.some(kw => text.includes(kw))) {
+                    matched.push(catName);
+                }
+            }
+
+            if (matched.length === 0) {
+                matched.push('Général');
+            }
+            return matched;
+        }
+
+        function stripHtml(html) {
+            const tmp = document.createElement('div');
+            tmp.innerHTML = html || '';
+            return (tmp.textContent || tmp.innerText || '').trim();
+        }
+
+        async function chargerVeille() {
+            const container = document.getElementById('news-container');
+            container.innerHTML = '<div class="card p-4 rounded-xl text-center text-slate-400">Récupération et classement des flux RSS...</div>';
+            allArticles = [];
+
+            const results = await Promise.allSettled(
+                feeds.map(async (feed) => {
+                    const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feed.url)}`;
+                    const res = await fetch(apiUrl);
+                    const data = await res.json();
+                    if (data.status !== 'ok' || !Array.isArray(data.items)) {
+                        throw new Error(`Flux indisponible : ${feed.name}`);
+                    }
+                    return data.items.slice(0, 12).map(item => {
+                        const cleanSummary = stripHtml(item.description);
+                        const categories = detectCategories(item.title, cleanSummary);
+                        return {
+                            title: item.title,
+                            summary: cleanSummary.slice(0, 160),
+                            link: item.link,
+                            pubDate: new Date(item.pubDate),
+                            source: feed.name,
+                            badgeColor: feed.color,
+                            categories
+                        };
+                    });
+                })
+            );
+
+            results.forEach((r) => {
+                if (r.status === 'fulfilled') {
+                    allArticles.push(...r.value);
+                }
+            });
+
+            const seen = new Set();
+            allArticles = allArticles
+                .filter(art => {
+                    if (!art.link || seen.has(art.link)) return false;
+                    seen.add(art.link);
+                    return true;
+                })
+                .sort((a, b) => b.pubDate - a.pubDate);
+
+            appliquerFiltres();
+        }
+
+        function selectionnerCategorie(cat) {
+            activeCategory = cat;
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                const isSelected = btn.getAttribute('data-cat') === cat;
+                btn.className = isSelected
+                    ? 'cat-btn bg-sky-600 text-white text-xs font-medium px-3 py-1.5 rounded-full transition'
+                    : 'cat-btn bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium px-3 py-1.5 rounded-full border border-slate-700 transition';
+            });
+            appliquerFiltres();
+        }
+
+        function appliquerFiltres() {
+            const selectedSource = document.getElementById('source-filter').value;
+            let filtered = allArticles;
+
+            if (selectedSource !== 'all') {
+                filtered = filtered.filter(a => a.source === selectedSource);
+            }
+            if (activeCategory !== 'all') {
+                filtered = filtered.filter(a => a.categories.includes(activeCategory));
+            }
+
+            const statsEl = document.getElementById('news-stats');
+            const catLabel = activeCategory === 'all' ? 'Général' : activeCategory;
+            statsEl.textContent = `${filtered.length} article(s) affiché(s) • Catégorie : ${catLabel}`;
+            afficherArticles(filtered);
+        }
+
+        function renderCatBadge(cat) {
+            const styles = {
+                'Vulnérabilités & Alertes (CVE)': 'bg-orange-500/20 text-orange-300 border-orange-500/30',
+                'Menaces & Attaques': 'bg-rose-500/20 text-rose-300 border-rose-500/30',
+                'Réseaux & Infra': 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30',
+                'Cloud & DevSecOps': 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30',
+                'Gouvernance & Actu': 'bg-teal-500/20 text-teal-300 border-teal-500/30',
+                'Général': 'bg-slate-700/70 text-slate-300 border-slate-600'
+            };
+            const cls = styles[cat] || styles['Général'];
+            return `<span class="text-[10px] font-medium px-2 py-0.5 rounded border ${cls}">${cat}</span>`;
+        }
+
+        function afficherArticles(articles) {
+            const container = document.getElementById('news-container');
+            if (articles.length === 0) {
+                container.innerHTML = `<div class="card p-4 rounded-xl text-slate-400 text-sm">
+                    Aucun article trouvé pour ce filtre pour le moment. Essaie une autre catégorie ou actualise les flux.
+                </div>`;
+                return;
+            }
+            container.innerHTML = articles.map(art => `
+                <a href="${art.link}" target="_blank" rel="noopener noreferrer" class="card p-4 rounded-xl hover:border-sky-500 transition block">
+                    <div class="flex justify-between items-start gap-2 mb-2">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="text-[11px] font-semibold px-2 py-0.5 rounded border ${art.badgeColor}">${art.source}</span>
+                            ${art.categories.map(c => renderCatBadge(c)).join('')}
+                        </div>
+                        <span class="text-xs text-slate-500 shrink-0">${isNaN(art.pubDate) ? '' : art.pubDate.toLocaleDateString('fr-FR')}</span>
+                    </div>
+                    <h3 class="text-sm font-medium text-slate-100 leading-snug hover:text-sky-400">${art.title}</h3>
+                    ${art.summary ? `<p class="text-xs text-slate-400 mt-1.5 line-clamp-2">${art.summary}</p>` : ''}
+                </a>
+            `).join('');
+        }
+
+        // --- 3. BANQUE DE QUESTIONS (CYBERSÉCURITÉ & RÉSEAU, BAC+2/3 + GÉNÉRATEUR D'EXERCICES) ---
+        const DIFFICULTY_RANK = { 'Facile': 1, 'Moyen': 2, 'Difficile': 3 };
+
+        const questionsBase = [
+            // --- RÉSEAU : FACILE ---
+            {
+                theme: 'Réseau',
+                difficulty: 'Facile',
+                q: "Dans le modèle OSI, à quelle couche opère principalement un commutateur (switch) Ethernet classique ?",
+                options: ["Couche 1 (Physique)", "Couche 2 (Liaison)", "Couche 3 (Réseau)", "Couche 4 (Transport)"],
+                answer: 1,
+                exp: "Un switch classique travaille à la couche 2 (Liaison de données) et commute les trames selon l'adresse MAC de destination."
+            },
+            {
+                theme: 'Réseau',
+                difficulty: 'Facile',
+                q: "Quel protocole réseau permet de découvrir dynamiquement l'adresse MAC associée à une adresse IPv4 sur un réseau local ?",
+                options: ["ICMP", "RARP", "ARP", "DHCP"],
+                answer: 2,
+                exp: "ARP (Address Resolution Protocol) envoie une requête en broadcast sur le LAN pour associer une IPv4 à une adresse MAC."
+            },
+            {
+                theme: 'Réseau',
+                difficulty: 'Facile',
+                q: "Quel port et protocole sont utilisés par défaut pour une requête DNS standard (hors transfert de zone) ?",
+                options: ["TCP 53", "UDP 53", "UDP 67", "TCP 80"],
+                answer: 1,
+                exp: "Le DNS utilise principalement UDP 53 pour les requêtes classiques. TCP 53 sert notamment aux transferts de zone ou aux paquets tronqués."
+            },
+            {
+                theme: 'Réseau',
+                difficulty: 'Facile',
+                q: "Quelle est la taille d'une adresse IPv6 ?",
+                options: ["32 bits", "64 bits", "128 bits", "256 bits"],
+                answer: 2,
+                exp: "Une adresse IPv6 est codée sur 128 bits (8 groupes de 16 bits en hexadécimal), contre 32 bits pour IPv4."
+            },
+            {
+                theme: 'Réseau',
+                difficulty: 'Facile',
+                q: "Quel protocole attribue dynamiquement une configuration IP (adresse, masque, passerelle, DNS) à un poste client ?",
+                options: ["DNS", "DHCP", "SNMP", "NTP"],
+                answer: 1,
+                exp: "DHCP (Dynamic Host Configuration Protocol) automatise l'attribution des paramètres IP via l'échange DORA (Discover, Offer, Request, Acknowledge)."
+            },
+
+            // --- RÉSEAU : MOYEN ---
+            {
+                theme: 'Réseau',
+                difficulty: 'Moyen',
+                q: "Sur un switch Cisco, quelle est la différence principale entre un port en mode 'access' et un port en mode 'trunk' ?",
+                options: [
+                    "Access transporte plusieurs VLAN tagués, Trunk un seul VLAN non tagué",
+                    "Access appartient à un seul VLAN (trames non taguées), Trunk transporte plusieurs VLAN (ex. 802.1Q)",
+                    "Trunk désactive le protocole STP",
+                    "Access fonctionne uniquement en couche 3"
+                ],
+                answer: 1,
+                exp: "Un port Access relie généralement un équipement final à un seul VLAN, tandis qu'un lien Trunk véhicule plusieurs VLAN grâce au tagging 802.1Q."
+            },
+            {
+                theme: 'Réseau',
+                difficulty: 'Moyen',
+                q: "Quel protocole de routage dynamique est un protocole à état de liens (Link-State) utilisant l'algorithme de Dijkstra ?",
+                options: ["RIP", "BGP", "OSPF", "EIGRP"],
+                answer: 2,
+                exp: "OSPF (Open Shortest Path First) échange des LSA pour bâtir une carte complète de la topologie et calcule le plus court chemin via Dijkstra."
+            },
+            {
+                theme: 'Réseau',
+                difficulty: 'Moyen',
+                q: "Quelle commande Linux permet d'afficher les sockets TCP/UDP en écoute ainsi que les processus associés ?",
+                options: ["ip a", "ss -tulpn", "dig +short", "arp -a"],
+                answer: 1,
+                exp: "La commande 'ss -tulpn' affiche les sockets TCP/UDP en écoute (-t/-u/-l), les ports numériques (-n) et les processus (-p)."
+            },
+            {
+                theme: 'Réseau',
+                difficulty: 'Moyen',
+                q: "À quoi sert le protocole STP (Spanning Tree Protocol) sur un réseau commuté de niveau 2 ?",
+                options: [
+                    "Chiffrer le trafic entre commutateurs",
+                    "Éviter les boucles de niveau 2 et les tempêtes de broadcast tout en gardant la redondance",
+                    "Attribuer des adresses IPv6",
+                    "Traduire les adresses privées en publiques"
+                ],
+                answer: 1,
+                exp: "STP bloque certains ports redondants pour casser les boucles de commutation (qui provoqueraient des tempêtes de broadcast et l'instabilité des tables MAC)."
+            },
+
+            // --- RÉSEAU : DIFFICILE ---
+            {
+                theme: 'Réseau',
+                difficulty: 'Difficile',
+                q: "En routage BGP (Border Gateway Protocol), quelle condition est vraie pour qu'une route apprise d'un pair iBGP soit annoncée à un autre pair iBGP ?",
+                options: [
+                    "iBGP annonce systématiquement toutes les routes iBGP sans restriction",
+                    "La règle du split horizon iBGP impose qu'une route apprise en iBGP n'est pas réémise vers un autre pair iBGP (sauf route reflector / confédération)",
+                    "BGP utilise l'UDP sur le port 179",
+                    "La métrique OSPF doit être inférieure à 10"
+                ],
+                answer: 1,
+                exp: "Pour éviter les boucles en interne, un routeur BGP ne réannonce pas à un autre voisin iBGP une route qu'il a déjà reçue en iBGP (d'où le full-mesh iBGP ou l'usage de Route Reflectors)."
+            },
+            {
+                theme: 'Réseau',
+                difficulty: 'Difficile',
+                q: "Lors d'une attaque de type 'DHCP Snooping' bypassée ou de 'VLAN Hopping' par double tagging (802.1Q), quelle condition facilite l'attaque ?",
+                options: [
+                    "L'utilisation d'IPsec en mode transport",
+                    "Un port d'accès configuré dans le même VLAN que le Native VLAN d'un trunk",
+                    "L'activation de Port Security avec sticky MAC",
+                    "Le filtrage ICMP sur la passerelle"
+                ],
+                answer: 1,
+                exp: "Dans un double tagging classique, le premier switch retire le tag externe correspondant au Native VLAN et transmet la trame avec le tag interne vers le second switch."
+            },
+            {
+                theme: 'Réseau',
+                difficulty: 'Difficile',
+                q: "En IPv6, quel type d'adresse commence par le préfixe 'fe80::/10' et à quoi sert-elle ?",
+                options: [
+                    "Une adresse globale routable sur Internet",
+                    "Une adresse link-local valable uniquement sur le lien local, non routée par les routeurs",
+                    "Une adresse multicast de gestion",
+                    "Une adresse de loopback équivalente à 127.0.0.1"
+                ],
+                answer: 1,
+                exp: "Les adresses fe80::/10 sont des adresses link-local générées automatiquement sur chaque interface IPv6, indispensables pour NDP, RA/RS et les protocoles de routage."
+            },
+
+            // --- CYBERSÉCURITÉ : FACILE ---
+            {
+                theme: 'Cybersécurité',
+                difficulty: 'Facile',
+                q: "Quelle est la différence essentielle entre le chiffrement et le hachage ?",
+                options: [
+                    "Le hachage est réversible avec une clé, pas le chiffrement",
+                    "Le chiffrement vise la confidentialité (réversible avec clé), le hachage produit une empreinte à sens unique",
+                    "Le hachage chiffre les fichiers volumineux plus vite que le chiffrement",
+                    "Il n'y a aucune différence"
+                ],
+                answer: 1,
+                exp: "Le chiffrement permet de retrouver le texte clair avec la bonne clé ; une fonction de hachage (ex. SHA-256) calcule une empreinte fixe à sens unique (intégrité, vérification de mots de passe)."
+            },
+            {
+                theme: 'Cybersécurité',
+                difficulty: 'Facile',
+                q: "Quel type d'attaque consiste à tromper un utilisateur (souvent par mail ou SMS) pour lui faire divulguer des identifiants ou exécuter une action ?",
+                options: ["Phishing (hameçonnage)", "Buffer overflow", "ARP poisoning", "Downgrade attack"],
+                answer: 0,
+                exp: "Le phishing repose sur l'ingénierie sociale et l'usurpation d'identité/contexte pour piéger l'utilisateur."
+            },
+            {
+                theme: 'Cybersécurité',
+                difficulty: 'Facile',
+                q: "À quoi sert l'en-tête HTTP 'Strict-Transport-Security' (HSTS) ?",
+                options: [
+                    "Bloquer l'exécution de JavaScript",
+                    "Forcer le navigateur à utiliser uniquement HTTPS pour le domaine",
+                    "Interdire l'affichage du site dans une iframe",
+                    "Désactiver le cache navigateur"
+                ],
+                answer: 1,
+                exp: "HSTS indique au navigateur de n'utiliser que HTTPS et aide à contrer certaines attaques de rétrogradation (SSL stripping)."
+            },
+            {
+                theme: 'Cybersécurité',
+                difficulty: 'Facile',
+                q: "Quel type de sauvegarde ne copie que les données modifiées ou créées depuis la dernière sauvegarde complète (Full) ?",
+                options: ["Sauvegarde différentielle", "Sauvegarde incrémentale", "Snapshot mémoire", "Réplication synchrone"],
+                answer: 0,
+                exp: "La sauvegarde différentielle sauvegarde tout ce qui a changé depuis la dernière Full (la restauration nécessite la Full + la dernière différentielle)."
+            },
+
+            // --- CYBERSÉCURITÉ : MOYEN ---
+            {
+                theme: 'Cybersécurité',
+                difficulty: 'Moyen',
+                q: "Quelle faille web consiste à injecter du code JavaScript exécuté dans le navigateur d'autres utilisateurs visitant la page ?",
+                options: ["SQL Injection (SQLi)", "Cross-Site Scripting (XSS)", "Path Traversal", "XXE"],
+                answer: 1,
+                exp: "La faille XSS survient lorsque des données non assainies sont interprétées comme du code HTML/JS côté client."
+            },
+            {
+                theme: 'Cybersécurité',
+                difficulty: 'Moyen',
+                q: "Dans un domaine Active Directory, quel protocole gère principalement l'authentification par tickets (TGT / TGS) ?",
+                options: ["LDAP", "Kerberos", "SMB", "WinRM"],
+                answer: 1,
+                exp: "Kerberos utilise un Ticket Granting Ticket (TGT) et des Ticket Granting Service (TGS) pour authentifier sans transmettre le mot de passe sur le réseau."
+            },
+            {
+                theme: 'Cybersécurité',
+                difficulty: 'Moyen',
+                q: "Sur un pare-feu Linux (iptables/nftables), que signifie l'état 'ESTABLISHED' dans le suivi de connexion (conntrack) ?",
+                options: [
+                    "Le paquet est le tout premier SYN d'une connexion",
+                    "Le paquet appartient à une connexion déjà vue et validée dans les deux sens",
+                    "Le paquet a été rejeté par une règle DROP",
+                    "La connexion est en cours de fermeture"
+                ],
+                answer: 1,
+                exp: "L'état ESTABLISHED correspond à un flux dont la connexion a déjà été établie (par exemple après un SYN/SYN-ACK en TCP)."
+            },
+            {
+                theme: 'Cybersécurité',
+                difficulty: 'Moyen',
+                q: "Quelle attaque réseau local consiste à envoyer de fausses réponses ARP pour se placer en Man-in-the-Middle entre deux hôtes ?",
+                options: ["ARP Spoofing", "DNSSEC", "SYN Cookie", "Port knocking"],
+                answer: 0,
+                exp: "L'ARP Spoofing empoisonne les caches ARP des victimes pour rediriger leur trafic vers la machine de l'attaquant."
+            },
+
+            // --- CYBERSÉCURITÉ : DIFFICILE ---
+            {
+                theme: 'Cybersécurité',
+                difficulty: 'Difficile',
+                q: "Dans Active Directory, qu'est-ce qu'une attaque 'Golden Ticket' et sur quel secret repose-t-elle ?",
+                options: [
+                    "La falsification d'un TGT forgé à partir du hash du compte de service 'krbtgt'",
+                    "L'exploitation d'une vulnérabilité SMBv1 sans authentification",
+                    "Le vol d'un certificat TLS web expiré",
+                    "Une attaque par déni de service sur le serveur DNS"
+                ],
+                answer: 0,
+                exp: "Le compte 'krbtgt' chiffre et signe les TGT : si un attaquant obtient son hash NTLM, il peut forger des TGT valables pour n'importe quel utilisateur, y compris Domain Admins."
+            },
+            {
+                theme: 'Cybersécurité',
+                difficulty: 'Difficile',
+                q: "En cryptographie asymétrique / TLS, quel est l'intérêt principal du 'Perfect Forward Secrecy' (PFS, ex. ECDHE) ?",
+                options: [
+                    "Supprimer le besoin d'une autorité de certification (CA)",
+                    "Garantir que la compromission future de la clé privée du serveur ne permette pas de déchiffrer les sessions passées enregistrées",
+                    "Accélérer le hachage des mots de passe hors ligne",
+                    "Éviter l'utilisation d'une clé symétrique de session"
+                ],
+                answer: 1,
+                exp: "Avec un échange éphémère comme ECDHE, chaque session génère des clés éphémères indépendantes de la clé statique du serveur."
+            },
+            {
+                theme: 'Cybersécurité',
+                difficulty: 'Difficile',
+                q: "Quelle est la différence fondamentale entre une vulnérabilité SSRF (Server-Side Request Forgery) et une CSRF (Cross-Site Request Forgery) ?",
+                options: [
+                    "La SSRF force le serveur à émettre des requêtes vers des ressources internes/externes, tandis que la CSRF fait exécuter une requête authentifiée par le navigateur de la victime",
+                    "La CSRF s'exploite uniquement en ligne de commande",
+                    "La SSRF nécessite forcément l'accès physique au serveur",
+                    "Il n'y a aucune différence, ce sont deux noms pour la même faille"
+                ],
+                answer: 0,
+                exp: "En SSRF, le serveur est l'émetteur de la requête (souvent vers l'intranet ou des métadonnées cloud). En CSRF, c'est le navigateur de l'utilisateur authentifié qui envoie la requête vers l'application cible."
+            }
+        ];
+
+        // Générateur déterministe d'exercices réseaux & cybersécurité (permet d'avoir des centaines de variantes sans alourdir le code)
+        function seededRandom(seed) {
+            let s = seed % 2147483647;
+            if (s <= 0) s += 2147483646;
+            return function () {
+                s = (s * 16807) % 2147483647;
+                return (s - 1) / 2147483646;
+            };
+        }
+
+        function genererBanqueEtendue() {
+            const extended = [...questionsBase];
+            const rand = seededRandom(20261217);
+
+            // 1) Exercices CIDR / Hôtes utilisables (Réseau - Facile / Moyen)
+            const cidrsFaciles = [25, 26, 27, 28, 29];
+            for (let i = 0; i < 25; i++) {
+                const prefix = cidrsFaciles[i % cidrsFaciles.length];
+                const hostBits = 32 - prefix;
+                const total = Math.pow(2, hostBits);
+                const usable = total - 2;
+                const oct3 = Math.floor(rand() * 200) + 1;
+                const diff = prefix >= 27 ? 'Moyen' : 'Facile';
+
+                const distractors = new Set([total, usable + 2, Math.max(2, usable / 2), usable + 14].map(n => Math.round(n)));
+                distractors.delete(usable);
+                const opts = [usable, ...Array.from(distractors).slice(0, 3)].sort((a, b) => a - b).map(String);
+
+                extended.push({
+                    theme: 'Réseau',
+                    difficulty: diff,
+                    q: `[Exercice #${i + 1}] Combien d'adresses IPv4 utilisables pour des hôtes offre un préfixe /${prefix} (ex. 192.168.${oct3}.0/${prefix}) ?`,
+                    options: opts,
+                    answer: opts.indexOf(String(usable)),
+                    exp: `Avec /${prefix}, il reste ${hostBits} bits pour les hôtes : 2^${hostBits} = ${total} adresses au total, moins l'adresse réseau et le broadcast = ${usable} adresses utilisables.`
+                });
+            }
+
+            // 2) Exercices Ports & Protocoles (Cybersécurité & Réseau)
+            const portItems = [
+                { port: 22, proto: 'TCP', service: 'SSH', theme: 'Cybersécurité', diff: 'Facile', note: "Administration distante sécurisée (remplace Telnet)." },
+                { port: 443, proto: 'TCP', service: 'HTTPS', theme: 'Cybersécurité', diff: 'Facile', note: "HTTP chiffré via TLS." },
+                { port: 389, proto: 'TCP/UDP', service: 'LDAP', theme: 'Cybersécurité', diff: 'Moyen', note: "Interrogation d'annuaire (LDAPS sécurisé sur 636)." },
+                { port: 445, proto: 'TCP', service: 'SMB', theme: 'Cybersécurité', diff: 'Moyen', note: "Partage de fichiers Windows et RPC sur SMB ; souvent ciblé en mouvement latéral." },
+                { port: 3389, proto: 'TCP', service: 'RDP', theme: 'Cybersécurité', diff: 'Moyen', note: "Bureau à distance Windows ; à protéger par VPN / NLA / MFA." },
+                { port: 179, proto: 'TCP', service: 'BGP', theme: 'Réseau', diff: 'Difficile', note: "Protocole de routage inter-AS utilisant TCP 179." }
+            ];
+
+            for (let i = 0; i < 24; i++) {
+                const item = portItems[i % portItems.length];
+                const allServices = ['SSH', 'HTTPS', 'LDAP', 'SMB', 'RDP', 'BGP', 'SNMP', 'FTP'];
+                const wrong = allServices.filter(s => s !== item.service);
+                const picks = [item.service];
+                while (picks.length < 4) {
+                    const candidate = wrong[Math.floor(rand() * wrong.length)];
+                    if (!picks.includes(candidate)) picks.push(candidate);
+                }
+                // Mélange déterministe
+                for (let k = picks.length - 1; k > 0; k--) {
+                    const j = Math.floor(rand() * (k + 1));
+                    [picks[k], picks[j]] = [picks[j], picks[k]];
+                }
+
+                extended.push({
+                    theme: item.theme,
+                    difficulty: item.diff,
+                    q: `[Port #${i + 1}] À quel protocole / service correspond le port ${item.proto} ${item.port} ?`,
+                    options: picks,
+                    answer: picks.indexOf(item.service),
+                    exp: `Le port ${item.proto} ${item.port} est associé à ${item.service}. ${item.note}`
+                });
+            }
+
+            return extended;
+        }
+
+        const banqueQuestions = genererBanqueEtendue();
+
+        function trierParDifficulte(liste) {
+            return [...liste].sort((a, b) => {
+                const rA = DIFFICULTY_RANK[a.difficulty] ?? 99;
+                const rB = DIFFICULTY_RANK[b.difficulty] ?? 99;
+                return rA - rB;
+            });
+        }
+
+        // Tirage quotidien déterministe : 10 questions (mixtes Cybersécurité & Réseau), triées Facile -> Moyen -> Difficile
+        function getDailyQuestions() {
+            const seed = today.getFullYear() * 10000 + (today.getMonth() + 1) * 100 + today.getDate();
+            const r = seededRandom(seed);
+            let shuffled = [...banqueQuestions];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(r() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            const selection = shuffled.slice(0, 10);
+            return trierParDifficulte(selection);
+        }
+
+        // Tirage à la demande pour un thème ("Cybersécurité" ou "Réseau"), trié Facile -> Moyen -> Difficile
+        function tirerQuestionsTheme(themeName, difficultyFilter = 'all') {
+            let pool = banqueQuestions.filter(q => q.theme === themeName);
+            if (difficultyFilter !== 'all') {
+                pool = pool.filter(q => q.difficulty === difficultyFilter);
+            }
+            const copy = [...pool];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            const top10 = copy.slice(0, 10);
+            return trierParDifficulte(top10);
+        }
+
+        // --- ÉTAT DU QUIZ ---
+        let activeQuizTab = 'daily'; // 'daily' | 'cyber' | 'network'
+        let activeSessionQuestions = getDailyQuestions();
+        let currentIdx = 0;
+        let score = 0;
+        let answered = false;
+
+        function getDailyStorageKey() {
+            return `cyberwatch_daily_${dateKey}`;
+        }
+
+        function saveDailyResult(finalScore, total) {
+            try {
+                localStorage.setItem(getDailyStorageKey(), JSON.stringify({
+                    score: finalScore,
+                    total,
+                    date: dateKey
+                }));
+            } catch (e) {}
+        }
+
+        function loadDailyResult() {
+            try {
+                const raw = localStorage.getItem(getDailyStorageKey());
+                return raw ? JSON.parse(raw) : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function updateDailyStatusBadge() {
+            const badge = document.getElementById('daily-status-badge');
+            const saved = loadDailyResult();
+            if (saved) {
+                badge.textContent = `Aujourd'hui : ${saved.score}/${saved.total}`;
+                badge.className = 'text-xs font-mono text-emerald-400 bg-emerald-950/50 border border-emerald-700/40 px-2.5 py-1 rounded';
+            } else {
+                badge.textContent = 'Quiz du jour non terminé';
+                badge.className = 'text-xs text-slate-400';
+            }
+        }
+
+        function changerOngletQuiz(tab) {
+            activeQuizTab = tab;
+            document.querySelectorAll('.quiz-tab-btn').forEach(btn => {
+                const isSelected = btn.getAttribute('data-tab') === tab;
+                btn.className = isSelected
+                    ? 'quiz-tab-btn bg-sky-600 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition'
+                    : 'quiz-tab-btn bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold px-3.5 py-2 rounded-lg border border-slate-700 transition';
+            });
+
+            const newBtn = document.getElementById('new-session-btn');
+            const subtitle = document.getElementById('quiz-subtitle');
+
+            if (tab === 'daily') {
+                newBtn.classList.add('hidden');
+                subtitle.textContent = '10 questions renouvelées chaque jour • Triées : Facile → Moyen → Difficile';
+            } else if (tab === 'cyber') {
+                newBtn.classList.remove('hidden');
+                subtitle.textContent = 'Entraînement Cybersécurité à la demande • Trié : Facile → Moyen → Difficile';
+            } else {
+                newBtn.classList.remove('hidden');
+                subtitle.textContent = 'Entraînement Réseau à la demande • Trié : Facile → Moyen → Difficile';
+            }
+
+            appliquerOptionsQuiz();
+        }
+
+        function appliquerOptionsQuiz() {
+            const diffFilter = document.getElementById('difficulty-filter').value;
+            currentIdx = 0;
+            score = 0;
+            answered = false;
+
+            if (activeQuizTab === 'daily') {
+                let daily = getDailyQuestions();
+                if (diffFilter !== 'all') {
+                    daily = daily.filter(q => q.difficulty === diffFilter);
+                }
+                activeSessionQuestions = daily;
+            } else if (activeQuizTab === 'cyber') {
+                activeSessionQuestions = tirerQuestionsTheme('Cybersécurité', diffFilter);
+            } else {
+                activeSessionQuestions = tirerQuestionsTheme('Réseau', diffFilter);
+            }
+
+            updateDailyStatusBadge();
+            renderQuestion();
+        }
+
+        function nouvelleSessionTheme() {
+            appliquerOptionsQuiz();
+        }
+
+        function renderDifficultyBadge(diff) {
+            const styles = {
+                'Facile': 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
+                'Moyen': 'bg-amber-500/20 text-amber-300 border-amber-500/30',
+                'Difficile': 'bg-rose-500/20 text-rose-300 border-rose-500/30'
+            };
+            const cls = styles[diff] || 'bg-slate-700 text-slate-300 border-slate-600';
+            return `<span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${cls}">${diff}</span>`;
+        }
+
+        function renderThemeBadge(theme) {
+            const cls = theme === 'Réseau'
+                ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30'
+                : 'bg-purple-500/15 text-purple-300 border-purple-500/30';
+            return `<span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full border ${cls}">${theme}</span>`;
+        }
+
+        function renderQuestion() {
+            answered = false;
+            const total = activeSessionQuestions.length;
+
+            if (total === 0) {
+                document.getElementById('quiz-progress').textContent = '0 / 0';
+                document.getElementById('quiz-area').innerHTML = `
+                    <div class="text-center py-8 text-slate-400 text-sm">
+                        Aucune question disponible pour ce filtre. Choisis "Tous (Facile → Difficile)" ou change d'onglet.
+                    </div>
+                `;
+                return;
+            }
+
+            const q = activeSessionQuestions[currentIdx];
+            document.getElementById('quiz-progress').textContent = `Question ${currentIdx + 1} / ${total}`;
+
+            document.getElementById('quiz-area').innerHTML = `
+                <div class="flex items-center gap-2 mb-3">
+                    ${renderThemeBadge(q.theme)}
+                    ${renderDifficultyBadge(q.difficulty)}
+                </div>
+                <h3 class="text-lg font-medium text-white mb-6">${q.q}</h3>
+                <div class="flex flex-col gap-3" id="options-container">
+                    ${q.options.map((opt, idx) => `
+                        <button onclick="checkAnswer(${idx})" class="option-btn text-left p-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 transition text-slate-200">
+                            <span class="font-mono text-sky-400 mr-2">${String.fromCharCode(65 + idx)}.</span> ${opt}
+                        </button>
+                    `).join('')}
+                </div>
+                <div id="feedback" class="mt-5 hidden p-4 rounded-xl text-sm"></div>
+                <button id="next-btn" onclick="nextQuestion()" class="hidden mt-5 w-full bg-sky-600 hover:bg-sky-500 text-white font-semibold py-3 rounded-xl transition">
+                    ${currentIdx + 1 < total ? 'Question suivante →' : 'Voir mon score final →'}
+                </button>
+            `;
+        }
+
+        function checkAnswer(selectedIdx) {
+            if (answered) return;
+            answered = true;
+            const q = activeSessionQuestions[currentIdx];
+            const buttons = document.querySelectorAll('.option-btn');
+            const feedback = document.getElementById('feedback');
+
+            buttons.forEach((btn, idx) => {
+                btn.disabled = true;
+                if (idx === q.answer) {
+                    btn.classList.remove('bg-slate-800', 'border-slate-600');
+                    btn.classList.add('bg-emerald-900/50', 'border-emerald-500', 'text-emerald-200');
+                } else if (idx === selectedIdx) {
+                    btn.classList.remove('bg-slate-800', 'border-slate-600');
+                    btn.classList.add('bg-red-900/50', 'border-red-500', 'text-red-200');
+                }
+            });
+
+            if (selectedIdx === q.answer) {
+                score++;
+                feedback.className = "mt-5 p-4 rounded-xl text-sm bg-emerald-900/30 border border-emerald-500/40 text-emerald-200";
+                feedback.innerHTML = `<strong>✅ Bonne réponse !</strong><br>${q.exp}`;
+            } else {
+                feedback.className = "mt-5 p-4 rounded-xl text-sm bg-red-900/30 border border-red-500/40 text-red-200";
+                feedback.innerHTML = `<strong>❌ Mauvaise réponse.</strong><br>${q.exp}`;
+            }
+            feedback.classList.remove('hidden');
+            document.getElementById('next-btn').classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentIdx++;
+            const total = activeSessionQuestions.length;
+            if (currentIdx < total) {
+                renderQuestion();
+            } else {
+                if (activeQuizTab === 'daily') {
+                    saveDailyResult(score, total);
+                    updateDailyStatusBadge();
+                }
+                document.getElementById('quiz-progress').textContent = "Terminé !";
+                const pct = total > 0 ? Math.round((score / total) * 100) : 0;
+                const actionLabel = activeQuizTab === 'daily' ? 'Refaire la série' : 'Nouvelle série de questions';
+
+                document.getElementById('quiz-area').innerHTML = `
+                    <div class="text-center py-8">
+                        <div class="text-5xl mb-4">${pct >= 70 ? '🏆' : pct >= 50 ? '👍' : '📚'}</div>
+                        <h3 class="text-2xl font-bold text-white mb-2">Score final : ${score} / ${total} (${pct}%)</h3>
+                        <p class="text-slate-400 mb-6">
+                            ${activeQuizTab === 'daily'
+                                ? 'Les 10 questions du jour se renouvelleront automatiquement demain à minuit.'
+                                : 'Tu peux lancer une nouvelle série quand tu veux sur cet onglet.'}
+                        </p>
+                        <button onclick="appliquerOptionsQuiz()" class="bg-sky-600 hover:bg-sky-500 text-white font-semibold px-6 py-3 rounded-xl transition">
+                            ${actionLabel}
+                        </button>
+                    </div>
+                `;
+            }
+        }
+
+        // Lancement initial
+        chargerVeille();
+        changerOngletQuiz('daily');
+    </script>
+</body>
+</html>
